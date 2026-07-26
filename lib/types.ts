@@ -1,0 +1,12 @@
+export type Role = "owner" | "admin" | "coordinator" | "contributor" | "observer";
+export type Member = { id:string; name:string; email:string; role:Role; status:"active"|"suspended"; areas:string[]; addedAt:string };
+export type Actor = Member & { permissions:string[] };
+export type TaskStatus = "backlog"|"planned"|"in_progress"|"review"|"done"|"blocked";
+export type TaskCategory = "portali"|"comunicazione"|"territorio"|"organizzazione"|"ricerca"|"eventi"|"amministrazione";
+export type Priority = "low"|"medium"|"high"|"critical";
+export type Task = { id:string; title:string; description:string; category:TaskCategory; status:TaskStatus; priority:Priority; assigneeId:string|null; assigneeName:string|null; assigneeEmail:string|null; creatorId:string; creatorName:string; dueDate:string|null; tags:string[]; commentCount:number; createdAt:string; updatedAt:string };
+export type Feedback = { id:string; service:string; kind:"feedback"|"bug"|"report"|"idea"; title:string; description:string; status:"new"|"triaged"|"planned"|"resolved"|"closed"; priority:Priority; reporterId:string|null; reporterName:string; createdAt:string; updatedAt:string };
+export type ServiceState = { id:string; name:string; url:string; healthUrl:string; status:"online"|"degraded"|"offline"; httpStatus:number|null; latency:number; checkedAt:string };
+export type Activity = { id:string; actorName:string; action:string; entityType:string; entityId:string|null; details:Record<string,unknown>; createdAt:string };
+export type Dashboard = { tasks:Record<string,number>; feedback:Record<string,number>; activeMembers:number; recentActivity:Activity[] };
+export type PortalAccess = { state:"authorized"; member:Actor } | { state:"unauthenticated" } | { state:"denied" };
