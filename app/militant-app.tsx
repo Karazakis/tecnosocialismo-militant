@@ -10,7 +10,15 @@ const taskColumns: { id:TaskStatus; label:string }[] = [{id:"backlog",label:"Da 
 const categories: { id:TaskCategory; label:string; mark:string }[] = [{id:"portali",label:"Portali",mark:"PT"},{id:"comunicazione",label:"Comunicazione e propaganda",mark:"CO"},{id:"territorio",label:"Progetti reali e territorio",mark:"TR"},{id:"organizzazione",label:"Organizzazione",mark:"OR"},{id:"ricerca",label:"Ricerca e formazione",mark:"RF"},{id:"eventi",label:"Eventi",mark:"EV"},{id:"amministrazione",label:"Amministrazione",mark:"AM"}];
 const roleLabels:Record<Role,string>={owner:"Proprietario",admin:"Amministratore",coordinator:"Coordinatore",contributor:"Collaboratore",observer:"Osservatore"};
 const priorityLabels:Record<Priority,string>={low:"Bassa",medium:"Media",high:"Alta",critical:"Critica"};
-const serviceNames=["Generale","Tecnosocialismo","Account","Iskra","Rizoma","Cloud","Mail","Video","Social","Sport","Market","Lavoro","Azienda","Servizi","Biblioteca","Messaggi","Militant"];
+const serviceNames=["Generale","Tecnosocialismo","Account","Rizoma","Iskra","Cloud","Mail","Video","Musica","Social","Messaggi","Sport","Market","Lavoro","Azienda","Servizi","Biblioteca","Militant"];
+const suiteLinks=[
+  ["T","Home","https://tecnosocialismo.com"],["R","Rizoma","https://rizoma.tecnosocialismo.com"],["I","Iskra","https://iskra.tecnosocialismo.com"],
+  ["C","Cloud","https://cloud.tecnosocialismo.com"],["M","Mail","https://mail.tecnosocialismo.com"],["V","Video","https://video.tecnosocialismo.com"],
+  ["U","Musica","https://musica.tecnosocialismo.com"],["S","Social","https://social.tecnosocialismo.com"],["G","Messaggi","https://messaggi.tecnosocialismo.com"],
+  ["F","Sport","https://sport.tecnosocialismo.com"],["K","Market","https://market.tecnosocialismo.com"],["L","Lavoro","https://lavoro.tecnosocialismo.com"],
+  ["Z","Azienda","https://azienda.tecnosocialismo.com"],["E","Servizi","https://servizi.tecnosocialismo.com"],["B","Biblioteca","https://biblioteca.tecnosocialismo.com"],
+  ["P","Militant","https://militant.tecnosocialismo.com"],["A","Account","https://login.tecnosocialismo.com"],
+] as const;
 
 export function MilitantApp({ access }:{ access:PortalAccess }) {
   if (access.state === "unauthenticated") return <AccessGate />;
@@ -20,7 +28,7 @@ export function MilitantApp({ access }:{ access:PortalAccess }) {
 
 function AccessGate() {
   const login=`https://login.tecnosocialismo.com?returnTo=${encodeURIComponent(ORIGIN)}`;
-  return <main className="gate-shell"><header><Brand /><span>AREA RISERVATA</span></header><section><p>CENTRO OPERATIVO · ACCESSO CONTROLLATO</p><h1>Il progetto si costruisce<br /><em>organizzando il lavoro.</em></h1><span>Questo spazio è riservato alle persone abilitate. Un account Tecnosocialismo, da solo, non concede l’accesso.</span><a href={login}>Accedi con il tuo account <Icon name="arrow" /></a></section><div className="gate-grid" aria-hidden="true"><i/><i/><i/><i/></div><footer><span>MILITANT · ALFA INTERNA</span><span>NESSUN CONTENUTO PUBBLICO</span></footer></main>;
+  return <main className="gate-shell"><header><Brand /><div className="gate-tools"><SuiteMenu/><span>AREA RISERVATA</span></div></header><section><p>CENTRO OPERATIVO · ACCESSO CONTROLLATO</p><h1>Il progetto si costruisce<br /><em>organizzando il lavoro.</em></h1><span>Questo spazio è riservato alle persone abilitate. Un account Tecnosocialismo, da solo, non concede l’accesso.</span><a href={login}>Accedi con il tuo account <Icon name="arrow" /></a></section><div className="gate-grid" aria-hidden="true"><i/><i/><i/><i/></div><footer><span>MILITANT · ALFA INTERNA</span><span>NESSUN CONTENUTO PUBBLICO</span></footer></main>;
 }
 
 function DeniedGate() {
@@ -59,7 +67,7 @@ function ControlCenter({ actor }:{ actor:Actor }) {
   const canManageMembers=has(actor,"members:manage");
 
   return <div className="control-shell">
-    <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Menu"><Icon name="menu" /></button><Brand/><Link className="control-name" href="/">MILITANT <i>ALFA</i></Link><div className="system-state"><span/><b>SISTEMA OPERATIVO</b></div><a className="actor-link" href="https://login.tecnosocialismo.com"><span>{initials(actor.name)}</span><div><b>{actor.name}</b><small>{roleLabels[actor.role]}</small></div></a></header>
+    <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Menu"><Icon name="menu" /></button><Brand/><Link className="control-name" href="/">MILITANT <i>ALFA</i></Link><div className="system-state"><span/><b>SISTEMA OPERATIVO</b></div><SuiteMenu/><a className="actor-link" href="https://login.tecnosocialismo.com"><span>{initials(actor.name)}</span><div><b>{actor.name}</b><small>{roleLabels[actor.role]}</small></div></a></header>
     <aside className={`control-nav ${mobileMenu?"open":""}`}><p>CONTROLLO</p><nav>{([
       ["dashboard","Quadro generale","dashboard"],["tasks","Task e progetti","tasks"],["services","Portali e servizi","network"],["feedback","Feedback e problemi","feedback"],["team","Persone e permessi","people"],["activity","Registro attività","activity"]
     ] as [View,string,string][]).map(([id,label,icon])=><button className={view===id?"active":""} onClick={()=>navigate(id)} key={id}><Icon name={icon}/>{label}{id==="feedback"&&Number(dashboard?.feedback.new)>0?<i>{dashboard?.feedback.new}</i>:null}</button>)}</nav><section><p>AREE DI LAVORO</p>{categories.map(item=><button onClick={()=>{navigate("tasks");window.setTimeout(()=>window.dispatchEvent(new CustomEvent("militant-category",{detail:item.id})),0);}} key={item.id}><i>{item.mark}</i>{item.label}</button>)}</section><footer><span>ACCESSO</span><b>{roleLabels[actor.role]}</b><small>{actor.permissions.length} permessi attivi</small></footer></aside>
@@ -137,6 +145,7 @@ function Metric({label,value,detail,tone}:{label:string;value:string|number;deta
 function ActivityRow({item}:{item:Activity}){return <article className="activity-row"><span>{initials(item.actorName)}</span><div><b>{item.actorName}</b><p>{actionLabel(item.action)}</p></div><time>{relative(item.createdAt)}</time></article>}
 function EmptyInline({text}:{text:string}){return <div className="empty-inline"><Icon name="circle"/><span>{text}</span></div>}
 function Brand(){return <a className="brand" href="https://tecnosocialismo.com"><span className="spark"/><span>TECNO<br/>SOCIALISMO</span></a>}
+function SuiteMenu(){return <details className="suite-menu"><summary aria-label="Apri tutti i servizi">Servizi <span>＋</span></summary><div><p>UN ECOSISTEMA · UN ACCOUNT</p>{suiteLinks.map(([mark,label,href])=><a className={label==="Militant"?"current":""} href={href} key={label}><i>{mark}</i><span>{label}</span><b>↗</b></a>)}</div></details>}
 function has(actor:Actor,permission:string){return actor.permissions.includes(permission)}
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const response=await fetch(`/api/militant/${path}`,{...init,headers:{"Content-Type":"application/json",...(init?.headers??{})},cache:"no-store"});const payload=await response.json().catch(()=>({})) as T&{error?:string};if(!response.ok)throw new Error(payload.error||"Operazione non riuscita.");return payload}
 function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"?"}
