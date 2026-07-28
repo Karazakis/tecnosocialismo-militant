@@ -10,7 +10,7 @@ const taskColumns: { id:TaskStatus; label:string }[] = [{id:"backlog",label:"Da 
 const categories: { id:TaskCategory; label:string; mark:string }[] = [{id:"portali",label:"Portali",mark:"PT"},{id:"comunicazione",label:"Comunicazione e propaganda",mark:"CO"},{id:"territorio",label:"Progetti reali e territorio",mark:"TR"},{id:"organizzazione",label:"Organizzazione",mark:"OR"},{id:"ricerca",label:"Ricerca e formazione",mark:"RF"},{id:"eventi",label:"Eventi",mark:"EV"},{id:"amministrazione",label:"Amministrazione",mark:"AM"}];
 const roleLabels:Record<Role,string>={owner:"Proprietario",admin:"Amministratore",coordinator:"Coordinatore",contributor:"Collaboratore",observer:"Osservatore"};
 const priorityLabels:Record<Priority,string>={low:"Bassa",medium:"Media",high:"Alta",critical:"Critica"};
-const serviceNames=["Generale","Tecnosocialismo","Account","Iskra","Rizoma","Cloud","Mail","Video","Social","Messaggi","Militant"];
+const serviceNames=["Generale","Tecnosocialismo","Account","Iskra","Rizoma","Cloud","Mail","Video","Social","Sport","Market","Lavoro","Azienda","Servizi","Biblioteca","Messaggi","Militant"];
 
 export function MilitantApp({ access }:{ access:PortalAccess }) {
   if (access.state === "unauthenticated") return <AccessGate />;
