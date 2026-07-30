@@ -10,13 +10,14 @@ const taskColumns: { id:TaskStatus; label:string }[] = [{id:"backlog",label:"Da 
 const categories: { id:TaskCategory; label:string; mark:string }[] = [{id:"portali",label:"Portali",mark:"PT"},{id:"comunicazione",label:"Comunicazione e propaganda",mark:"CO"},{id:"territorio",label:"Progetti reali e territorio",mark:"TR"},{id:"organizzazione",label:"Organizzazione",mark:"OR"},{id:"ricerca",label:"Ricerca e formazione",mark:"RF"},{id:"eventi",label:"Eventi",mark:"EV"},{id:"amministrazione",label:"Amministrazione",mark:"AM"}];
 const roleLabels:Record<Role,string>={owner:"Proprietario",admin:"Amministratore",coordinator:"Coordinatore",contributor:"Collaboratore",observer:"Osservatore"};
 const priorityLabels:Record<Priority,string>={low:"Bassa",medium:"Media",high:"Alta",critical:"Critica"};
-const serviceNames=["Generale","Tecnosocialismo","Account","Rizoma","Iskra","Cloud","Mail","Video","Musica","Social","Messaggi","Sport","Market","Lavoro","Azienda","Servizi","Biblioteca","Militant"];
+const serviceNames=["Generale","Tecnosocialismo","Account","Rizoma","Iskra","Cloud","Mail","Video","Musica","Social","Messaggi","Sport","Market","Lavoro","Azienda","Servizi","Salute","Educazione","Legge","Burocrazia","Biblioteca","Militant"];
 const suiteLinks=[
   ["T","Home","https://tecnosocialismo.com"],["R","Rizoma","https://rizoma.tecnosocialismo.com"],["I","Iskra","https://iskra.tecnosocialismo.com"],
   ["C","Cloud","https://cloud.tecnosocialismo.com"],["M","Mail","https://mail.tecnosocialismo.com"],["V","Video","https://video.tecnosocialismo.com"],
   ["U","Musica","https://musica.tecnosocialismo.com"],["S","Social","https://social.tecnosocialismo.com"],["G","Messaggi","https://messaggi.tecnosocialismo.com"],
   ["F","Sport","https://sport.tecnosocialismo.com"],["K","Market","https://market.tecnosocialismo.com"],["L","Lavoro","https://lavoro.tecnosocialismo.com"],
-  ["Z","Azienda","https://azienda.tecnosocialismo.com"],["E","Servizi","https://servizi.tecnosocialismo.com"],["B","Biblioteca","https://biblioteca.tecnosocialismo.com"],
+  ["Z","Azienda","https://azienda.tecnosocialismo.com"],["E","Servizi","https://servizi.tecnosocialismo.com"],["SA","Salute","https://salute.tecnosocialismo.com"],["ED","Educazione","https://educazione.tecnosocialismo.com"],
+  ["LE","Legge","https://legge.tecnosocialismo.com"],["BU","Burocrazia","https://burocrazia.tecnosocialismo.com"],["B","Biblioteca","https://biblioteca.tecnosocialismo.com"],
   ["P","Militant","https://militant.tecnosocialismo.com"],["A","Account","https://login.tecnosocialismo.com"],
 ] as const;
 
