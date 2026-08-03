@@ -1,5 +1,5 @@
 export type Role = "owner" | "admin" | "coordinator" | "contributor" | "observer";
-export type Member = { id:string; name:string; email:string; role:Role; status:"active"|"suspended"; areas:string[]; addedAt:string };
+export type Member = { id:string; name:string; email:string; role:Role; status:"active"|"suspended"; areas:string[]; addedAt:string; level:number; points:number };
 export type Actor = Member & { permissions:string[] };
 export type TaskStatus = "backlog"|"planned"|"in_progress"|"review"|"done"|"blocked";
 export type TaskCategory = "portali"|"comunicazione"|"territorio"|"organizzazione"|"ricerca"|"eventi"|"amministrazione";

@@ -5,7 +5,7 @@ const AUTH_ORIGIN = process.env.AUTH_ORIGIN ?? "https://login.tecnosocialismo.co
 
 export async function getPortalAccess(): Promise<PortalAccess> {
   if (process.env.MILITANT_INTERFACE_PREVIEW === "true") {
-    return { state: "authorized", member: { id: "preview-owner", name: "Anteprima", email: "anteprima@tecnosocialismo.com", role: "owner", status: "active", areas: ["tutto"], addedAt: new Date().toISOString(), permissions: ["dashboard:view","tasks:view","feedback:view","services:view","members:view","tasks:comment","tasks:update-own","feedback:create","tasks:create","tasks:manage","feedback:manage","tasks:delete","members:manage","owners:manage"] } };
+    return { state: "authorized", member: { id: "preview-owner", name: "Anteprima", email: "anteprima@tecnosocialismo.com", role: "owner", status: "active", areas: ["tutto"], addedAt: new Date().toISOString(), level: 4, points: 860, permissions: ["dashboard:view","tasks:view","feedback:view","services:view","members:view","tasks:comment","tasks:update-own","feedback:create","tasks:create","tasks:manage","feedback:manage","tasks:delete","members:manage","owners:manage"] } };
   }
   const cookie = (await headers()).get("cookie");
   if (!cookie) return { state: "unauthenticated" };
