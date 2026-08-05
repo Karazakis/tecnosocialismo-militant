@@ -9,4 +9,19 @@ export type Feedback = { id:string; service:string; kind:"feedback"|"bug"|"repor
 export type ServiceState = { id:string; name:string; url:string; healthUrl:string; status:"online"|"degraded"|"offline"; httpStatus:number|null; latency:number; checkedAt:string };
 export type Activity = { id:string; actorName:string; action:string; entityType:string; entityId:string|null; details:Record<string,unknown>; createdAt:string };
 export type Dashboard = { tasks:Record<string,number>; feedback:Record<string,number>; activeMembers:number; recentActivity:Activity[] };
+export type MilitantClassId = "comunicatore"|"organizzatore"|"mutualista"|"formatore"|"costruttore"|"ricercatore";
+export type TrainingModule = { id:string; title:string; subtitle:string; description:string; track:"fondamenti"|"organizzazione"|"strumenti"; requiredLevel:number; points:number; duration:number; classId:MilitantClassId; portal:{label:string;url:string}; lessons:string[]; quiz:{question:string;options:string[]}; attempts:number; completedAt:string|null; status:"available"|"locked"|"completed" };
+export type ProgressClass = { id:MilitantClassId; name:string; mark:string; description:string; portals:string[]; abilities:string[]; xp:number; level:number; nextXp:number|null; remaining:number; progress:number };
+export type ProgressQuest = { id:string; type:"culturale"|"politica"|"mutualismo"; title:string; description:string; objective:string; requiredLevel:number; points:number; classId:MilitantClassId; duration:string; location:string; portals:{label:string;url:string}[]; state:"locked"|"available"|"joined"|"submitted"|"verified"|"rejected"; evidence:string; joinedAt:string|null; submittedAt:string|null; verifiedAt:string|null };
+export type Progression = {
+  actor:Actor;
+  level:{current:number;points:number;currentThreshold:number;nextThreshold:number|null;remaining:number;progress:number;title:string};
+  unlocks:{level:number;title:string;description:string;mark:string;portals:string[];state:"unlocked"|"next"|"locked"}[];
+  training:{coreCompleted:number;coreTotal:number;completed:number;total:number;modules:TrainingModule[]};
+  propaganda:{level:number;stage:string;label:string;depth:number;description:string;capabilities:string[];nextLevel:number|null};
+  classes:ProgressClass[];
+  quests:ProgressQuest[];
+  pendingSubmissions:{userId:string;userName:string;questId:string;questTitle:string;evidence:string;submittedAt:string}[];
+  integrations:{id:string;label:string;description:string;url:string;mark:string}[];
+};
 export type PortalAccess = { state:"authorized"; member:Actor } | { state:"unauthenticated" } | { state:"denied" };

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import type { Actor, Activity, Dashboard, Feedback, Member, PortalAccess, Priority, Role, ServiceState, Task, TaskCategory, TaskStatus } from "@/lib/types";
+import type { Actor, Activity, Dashboard, Feedback, Member, PortalAccess, Priority, Progression, Role, ServiceState, Task, TaskCategory, TaskStatus } from "@/lib/types";
+import { ClassesView, JourneyView, PropagandaPathView, QuestsView, TrainingView } from "@/app/progression-views";
 
-type View = "dashboard" | "tasks" | "services" | "feedback" | "team" | "activity";
+type View = "journey" | "training" | "propaganda" | "quests" | "classes" | "dashboard" | "tasks" | "services" | "feedback" | "team" | "activity";
 const ORIGIN = "https://militant.tecnosocialismo.com";
 const taskColumns: { id:TaskStatus; label:string }[] = [{id:"backlog",label:"Da valutare"},{id:"planned",label:"Pianificate"},{id:"in_progress",label:"In corso"},{id:"review",label:"Verifica"},{id:"blocked",label:"Bloccate"},{id:"done",label:"Completate"}];
 const categories: { id:TaskCategory; label:string; mark:string }[] = [{id:"portali",label:"Portali",mark:"PT"},{id:"comunicazione",label:"Comunicazione e propaganda",mark:"CO"},{id:"territorio",label:"Progetti reali e territorio",mark:"TR"},{id:"organizzazione",label:"Organizzazione",mark:"OR"},{id:"ricerca",label:"Ricerca e formazione",mark:"RF"},{id:"eventi",label:"Eventi",mark:"EV"},{id:"amministrazione",label:"Amministrazione",mark:"AM"}];
@@ -37,8 +38,9 @@ function DeniedGate() {
 }
 
 function ControlCenter({ actor }:{ actor:Actor }) {
-  const [view,setView]=useState<View>("dashboard");
+  const [view,setView]=useState<View>("journey");
   const [dashboard,setDashboard]=useState<Dashboard|null>(null);
+  const [progression,setProgression]=useState<Progression|null>(null);
   const [tasks,setTasks]=useState<Task[]>([]);
   const [feedback,setFeedback]=useState<Feedback[]>([]);
   const [members,setMembers]=useState<Member[]>([]);
@@ -52,28 +54,38 @@ function ControlCenter({ actor }:{ actor:Actor }) {
   const [mobileMenu,setMobileMenu]=useState(false);
 
   const loadCore=useCallback(async()=>{
-    const [dash,tasksData,feedbackData,membersData]=await Promise.all([
-      api<{dashboard:Dashboard}>("dashboard"),api<{tasks:Task[]}>("tasks"),api<{feedback:Feedback[]}>("feedback"),api<{members:Member[]}>("members")
-    ]).catch(()=>[null,null,null,null] as const);
-    if(dash) setDashboard(dash.dashboard); if(tasksData) setTasks(tasksData.tasks); if(feedbackData) setFeedback(feedbackData.feedback); if(membersData) setMembers(membersData.members); setLoading(false);
+    const [dash,tasksData,feedbackData,membersData,progressionData]=await Promise.all([
+      api<{dashboard:Dashboard}>("dashboard"),api<{tasks:Task[]}>("tasks"),api<{feedback:Feedback[]}>("feedback"),api<{members:Member[]}>("members"),api<{progression:Progression}>("progression")
+    ]).catch(()=>[null,null,null,null,null] as const);
+    if(dash) setDashboard(dash.dashboard); if(tasksData) setTasks(tasksData.tasks); if(feedbackData) setFeedback(feedbackData.feedback); if(membersData) setMembers(membersData.members); if(progressionData)setProgression(progressionData.progression); setLoading(false);
   },[]);
   const loadServices=useCallback(async()=>{setServicesLoading(true); const data=await api<{services:ServiceState[]}>("services").catch(()=>null); if(data)setServices(data.services); setServicesLoading(false);},[]);
   useEffect(()=>{const initial=window.setTimeout(()=>{void loadCore();void loadServices();},0);return()=>window.clearTimeout(initial);},[loadCore,loadServices]);
 
   function toast(value:string){setNotice(value);window.setTimeout(()=>setNotice(""),3200);}
   function navigate(next:View){setView(next);setMobileMenu(false);}
+  async function completeModule(moduleId:string,answer:number){const result=await api<{progression:Progression}>("training",{method:"POST",body:JSON.stringify({moduleId,answer})}).catch((error:Error)=>{toast(error.message);return null});if(!result)return false;setProgression(result.progression);toast("Modulo completato: punti e XP assegnati.");return true;}
+  async function updateQuest(questId:string,payload:Record<string,unknown>){const result=await api<{progression:Progression}>(`quests/${questId}`,{method:"POST",body:JSON.stringify(payload)}).catch((error:Error)=>{toast(error.message);return null});if(!result)return false;setProgression(result.progression);toast(payload.action==="verify"?"Missione verificata e punti assegnati.":payload.action==="submit"?"Missione inviata alla verifica.":"Missione aggiornata.");return true;}
   const canManageTasks=has(actor,"tasks:manage");
   const canCreateTasks=has(actor,"tasks:create");
   const canManageFeedback=has(actor,"feedback:manage");
   const canManageMembers=has(actor,"members:manage");
+  const currentActor=progression?.actor??actor;
 
   return <div className="control-shell">
-    <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Menu"><Icon name="menu" /></button><Brand/><Link className="control-name" href="/">MILITANT <i>ALFA</i></Link><div className="system-state"><span/><b>SISTEMA OPERATIVO</b></div><SuiteMenu/><a className="actor-link" href="https://login.tecnosocialismo.com"><span>{initials(actor.name)}</span><div><b>{actor.name}</b><small>Livello {actor.level} · {actor.points} punti</small></div></a></header>
-    <aside className={`control-nav ${mobileMenu?"open":""}`}><p>CONTROLLO</p><nav>{([
-      ["dashboard","Quadro generale","dashboard"],["tasks","Task e progetti","tasks"],["services","Portali e servizi","network"],["feedback","Feedback e problemi","feedback"],["team","Persone e permessi","people"],["activity","Registro attività","activity"]
-    ] as [View,string,string][]).map(([id,label,icon])=><button className={view===id?"active":""} onClick={()=>navigate(id)} key={id}><Icon name={icon}/>{label}{id==="feedback"&&Number(dashboard?.feedback.new)>0?<i>{dashboard?.feedback.new}</i>:null}</button>)}</nav><section><p>AREE DI LAVORO</p>{categories.map(item=><button onClick={()=>{navigate("tasks");window.setTimeout(()=>window.dispatchEvent(new CustomEvent("militant-category",{detail:item.id})),0);}} key={item.id}><i>{item.mark}</i>{item.label}</button>)}</section><footer><span>ACCESSO</span><b>{roleLabels[actor.role]}</b><small>{actor.permissions.length} permessi attivi</small></footer></aside>
+    <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Menu"><Icon name="menu" /></button><Brand/><Link className="control-name" href="/">MILITANT <i>ALFA</i></Link><div className="system-state"><span/><b>PERCORSO ATTIVO</b></div><SuiteMenu/><a className="actor-link" href="https://login.tecnosocialismo.com"><span>{initials(currentActor.name)}</span><div><b>{currentActor.name}</b><small>Livello {currentActor.level} · {currentActor.points} punti</small></div></a></header>
+    <aside className={`control-nav ${mobileMenu?"open":""}`}><p>PROGRESSIONE</p><nav>{([
+      ["journey","Il mio percorso","dashboard"],["training","Formazione politica","training"],["propaganda","Propaganda","signal"],["quests","Missioni reali","quest"],["classes","Classi e abilità","classes"]
+    ] as [View,string,string][]).map(([id,label,icon])=><button className={view===id?"active":""} onClick={()=>navigate(id)} key={id}><Icon name={icon}/>{label}{id==="training"&&progression?<i>{progression.training.completed}/{progression.training.total}</i>:null}</button>)}</nav><section className="operations-nav"><p>GESTIONE DEL PROGETTO</p>{([
+      ["dashboard","Quadro operativo","dashboard"],["tasks","Task e progetti","tasks"],["services","Portali e servizi","network"],["feedback","Feedback e problemi","feedback"],["team","Persone e permessi","people"],["activity","Registro attività","activity"]
+    ] as [View,string,string][]).map(([id,label,icon])=><button className={view===id?"active":""} onClick={()=>navigate(id)} key={id}><Icon name={icon}/>{label}{id==="feedback"&&Number(dashboard?.feedback.new)>0?<i>{dashboard?.feedback.new}</i>:null}</button>)}</section><section><p>AREE DI LAVORO</p>{categories.map(item=><button onClick={()=>{navigate("tasks");window.setTimeout(()=>window.dispatchEvent(new CustomEvent("militant-category",{detail:item.id})),0);}} key={item.id}><i>{item.mark}</i>{item.label}</button>)}</section><footer><span>ACCESSO</span><b>{roleLabels[currentActor.role]}</b><small>Livello {currentActor.level} · {currentActor.permissions.length} permessi</small></footer></aside>
     {mobileMenu&&<button className="nav-scrim" onClick={()=>setMobileMenu(false)} aria-label="Chiudi menu"/>}
     <main className="control-main">
+      {view==="journey"&&<JourneyView progression={progression} loading={loading} onNavigate={navigate}/>}
+      {view==="training"&&<TrainingView progression={progression} loading={loading} onComplete={completeModule}/>}
+      {view==="propaganda"&&<PropagandaPathView progression={progression} loading={loading} onTraining={()=>navigate("training")}/>}
+      {view==="quests"&&<QuestsView progression={progression} loading={loading} onQuest={updateQuest}/>}
+      {view==="classes"&&<ClassesView progression={progression} loading={loading}/>}
       {view==="dashboard"&&<DashboardView data={dashboard} tasks={tasks} feedback={feedback} services={services} loading={loading} onNewTask={()=>setTaskModal("new")} canCreate={canCreateTasks} onNavigate={navigate}/>} 
       {view==="tasks"&&<TasksView tasks={tasks} actor={actor} loading={loading} canCreate={canCreateTasks} onNew={()=>setTaskModal("new")} onOpen={setTaskModal}/>} 
       {view==="services"&&<ServicesView services={services} loading={servicesLoading} onRefresh={()=>void loadServices()} feedback={feedback}/>} 
@@ -154,8 +166,8 @@ function categoryLabel(id:TaskCategory){return categories.find(x=>x.id===id)?.la
 function statusLabel(id:TaskStatus){return taskColumns.find(x=>x.id===id)?.label??id}function kindLabel(id:Feedback["kind"]){return {feedback:"Feedback",bug:"Bug",report:"Report",idea:"Idea"}[id]}
 function feedbackStatus(id:Feedback["status"]){return {new:"Nuova",triaged:"Valutata",planned:"Pianificata",resolved:"Risolta",closed:"Chiusa"}[id]}
 function roleDescription(role:Role){return {owner:"Controllo completo e non revocabile dal pannello.",admin:"Gestisce utenti, lavoro e configurazione.",coordinator:"Organizza task, priorità e segnalazioni.",contributor:"Lavora sulle task e invia report.",observer:"Consulta senza modificare."}[role]}
-function actionLabel(action:string){return ({"task.created":"ha creato una task","task.updated":"ha aggiornato una task","task.deleted":"ha eliminato una task","task.status_changed":"ha cambiato lo stato di una task","task.commented":"ha commentato una task","feedback.created":"ha registrato una segnalazione","feedback.updated":"ha gestito una segnalazione","member.enabled":"ha abilitato un account","member.updated":"ha modificato i permessi"} as Record<string,string>)[action]??action}
+function actionLabel(action:string){return ({"task.created":"ha creato una task","task.updated":"ha aggiornato una task","task.deleted":"ha eliminato una task","task.status_changed":"ha cambiato lo stato di una task","task.commented":"ha commentato una task","feedback.created":"ha registrato una segnalazione","feedback.updated":"ha gestito una segnalazione","member.enabled":"ha abilitato un account","member.updated":"ha modificato i permessi","training.completed":"ha completato un modulo formativo","quest.joined":"ha aderito a una missione","quest.submitted":"ha inviato una missione alla verifica","quest.verified":"ha verificato una missione","quest.rejected":"ha richiesto di integrare una missione"} as Record<string,string>)[action]??action}
 function shortDate(value:string){return new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short"}).format(new Date(`${value}T12:00:00`))}function fullTime(value:string){return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}).format(new Date(value))}
 function relative(value:string){const sec=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/1000));if(sec<60)return"ora";const min=Math.floor(sec/60);if(min<60)return`${min} min`;const h=Math.floor(min/60);if(h<24)return`${h} h`;return`${Math.floor(h/24)} g`}
 
-function Icon({name}:{name:string}){const paths:Record<string,React.ReactNode>={arrow:<path d="M5 12h14M14 7l5 5-5 5"/>,menu:<path d="M4 7h16M4 12h16M4 17h16"/>,lock:<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,dashboard:<><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></>,tasks:<><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></>,network:<><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 7-4 8M14 7l4 8M8 18h8"/></>,feedback:<path d="M4 5h16v12H9l-5 4V5Z"/>,people:<><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2-7 6-7s6 3 6 7M16 5c3 0 4 2 4 4s-1 3-3 3M17 14c3 1 4 3 4 6"/></>,activity:<><path d="M4 12h3l2-6 4 12 2-6h5"/><circle cx="12" cy="12" r="10"/></>,plus:<path d="M12 5v14M5 12h14"/>,check:<path d="m5 12 4 4L19 6"/>,search:<><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,comment:<path d="M4 5h16v12H9l-5 4V5Z"/>,refresh:<><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 9a7 7 0 0 1 12-2l2 5M18 15a7 7 0 0 1-12 2l-2-5"/></>,external:<><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v7H4V6h7"/></>,send:<><path d="m3 11 18-8-8 18-2-8-8-2Z"/><path d="m11 13 4-4"/></>,close:<path d="m6 6 12 12M18 6 6 18"/>,circle:<circle cx="12" cy="12" r="8"/>};return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>}
+function Icon({name}:{name:string}){const paths:Record<string,React.ReactNode>={arrow:<path d="M5 12h14M14 7l5 5-5 5"/>,menu:<path d="M4 7h16M4 12h16M4 17h16"/>,lock:<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,dashboard:<><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></>,training:<><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3V5Z"/><path d="M7 9h7M7 13h7"/></>,signal:<><path d="M5 19a10 10 0 0 1 14-14M8 16a6 6 0 0 1 8-8"/><circle cx="12" cy="12" r="2"/></>,quest:<><path d="M5 4h14v16H5z"/><path d="m8 9 2 2 5-5M8 15h8"/></>,classes:<><path d="M12 3 4 7l8 4 8-4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></>,tasks:<><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></>,network:<><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 7-4 8M14 7l4 8M8 18h8"/></>,feedback:<path d="M4 5h16v12H9l-5 4V5Z"/>,people:<><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2-7 6-7s6 3 6 7M16 5c3 0 4 2 4 4s-1 3-3 3M17 14c3 1 4 3 4 6"/></>,activity:<><path d="M4 12h3l2-6 4 12 2-6h5"/><circle cx="12" cy="12" r="10"/></>,plus:<path d="M12 5v14M5 12h14"/>,check:<path d="m5 12 4 4L19 6"/>,search:<><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,comment:<path d="M4 5h16v12H9l-5 4V5Z"/>,refresh:<><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 9a7 7 0 0 1 12-2l2 5M18 15a7 7 0 0 1-12 2l-2-5"/></>,external:<><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v7H4V6h7"/></>,send:<><path d="m3 11 18-8-8 18-2-8-8-2Z"/><path d="m11 13 4-4"/></>,close:<path d="m6 6 12 12M18 6 6 18"/>,circle:<circle cx="12" cy="12" r="8"/>};return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>}
